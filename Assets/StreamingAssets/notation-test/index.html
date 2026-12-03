@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>YARG Drum Notation Test</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f5f5f5;
+            color: #222;
+            font-family: Arial, sans-serif;
+        }
+
+        #output {
+            width: 100%;
+            overflow: hidden;
+        }
+
+        #output svg {
+            max-width: 100%;
+            height: auto;
+        }
+
+        #status {
+            color: #287c45;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>YARG Drum Notation Test</h2>
+
+    <p id="status">Loading VexFlow...</p>
+
+    <div id="output"></div>
+
+    <script src="./vexflow.js"></script>
+
+    <script>
+        function renderNotation() {
+            const status = document.getElementById("status");
+
+            try {
+                if (!window.Vex || !Vex.Flow) {
+                    throw new Error("VexFlow failed to load.");
+                }
+
+                const VF = Vex.Flow;
+
+                // Create the SVG renderer.
+                const output = document.getElementById("output");
+
+                const renderer = new VF.Renderer(
+                    output,
+                    VF.Renderer.Backends.SVG
+                );
+
+                renderer.resize(960, 240);
+
+                const context = renderer.getContext();
+
+                // Create a percussion staff.
+                const stave = new VF.Stave(20, 50, 900);
+
+                stave.addClef("percussion")
+                    .addTimeSignature("4/4");
+
+                stave.setContext(context).draw();
+
+                // Four example quarter notes.
+                const notes = [
+                    new VF.StaveNote({
+                        keys: ["f/4"],
+                        duration: "q",
+                        clef: "percussion"
+                    }),
+
+                    new VF.StaveNote({
+                        keys: ["c/5"],
+                        duration: "q",
+                        clef: "percussion"
+                    }),
+
+                    new VF.StaveNote({
+                        keys: ["e/5"],
+                        duration: "q",
+                        clef: "percussion"
+                    }),
+
+                    new VF.StaveNote({
+                        keys: ["c/5"],
+                        duration: "q",
+                        clef: "percussion"
+                    })
+                ];
+
+                // Put the notes into a 4/4 measure.
+                const voice = new VF.Voice({
+                    num_beats: 4,
+                    beat_value: 4
+                });
+
+                voice.addTickables(notes);
+
+                new VF.Formatter()
+                    .joinVoices([voice])
+                    .format([voice], 760);
+
+                // Draw the notes.
+                voice.draw(context, stave);
+
+                status.textContent = "VexFlow successfully rendered!";
+            }
+            catch (error) {
+                status.textContent = "Error: " + error.message;
+                console.error(error);
+            }
+        }
+
+        renderNotation();
+    </script>
+</body>
+</html>
