@@ -29,16 +29,42 @@
         }
 
         #output {
+            display: flex;
+            flex-flow: row nowrap;
+            align-items: flex-start;
+
             width: 100%;
-            min-height: 180px;
+            min-height: 240px;
+
             overflow-x: auto;
+            overflow-y: hidden;
+            overscroll-behavior-x: contain;
+
             background: white;
             border-radius: 8px;
         }
 
-        #output svg {
+        .measure {
+            flex: 0 0 auto;
+
+            padding: 8px 0 4px;
+
+            background: white;
+            border-right: 1px solid #e5e5e5;
+        }
+
+        .measure-number {
+            height: 22px;
+            padding-left: 20px;
+
+            color: #777;
+            font-size: 12px;
+        }
+
+        .measure-notation svg {
             display: block;
-            max-width: 100%;
+
+            max-width: none;
             height: auto;
         }
     </style>

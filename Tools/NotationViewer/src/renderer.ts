@@ -1,4 +1,3 @@
-
 import {
     Beam,
     Dot,
@@ -110,31 +109,70 @@ function drawAccents(
     context.restore();
 }
 
-export function renderMeasure(measure: NotatedMeasure): void {
-    const output = document.querySelector<HTMLDivElement>('#output');
+function getMeasureWidth(measure: NotatedMeasure): number {
+    const graceNoteCount = measure.notes.reduce(
+        (total, note) => total + (note.graceNotes?.length ?? 0),
+        0
+    );
 
-    if (!output) {
-        throw new Error('Could not find notation output element.');
-    }
+    // Give measures with more events more room.
+    return Math.max(
+        360,
+        240 +
+        measure.notes.length * 36 +
+        graceNoteCount * 18 +
+        measure.tuplets.length * 12
+    );
+}
 
-    output.replaceChildren();
+function renderMeasure(
+    measure: NotatedMeasure,
+    output: HTMLDivElement,
+    measureNumber: number,
+    showClef: boolean,
+    showTimeSignature: boolean
+): void {
+    const measureElement = document.createElement('div');
+    measureElement.className = 'measure';
+
+    measureElement.dataset.startTick = String(measure.startTick);
+    measureElement.dataset.endTick = String(measure.endTick);
+    measureElement.dataset.measureIndex = String(measureNumber - 1);
+
+    const label = document.createElement('div');
+    label.className = 'measure-number';
+    label.textContent = `Measure ${measureNumber}`;
+
+    const notationContainer = document.createElement('div');
+    notationContainer.className = 'measure-notation';
+
+    const width = getMeasureWidth(measure);
+
+    measureElement.style.width = `${width}px`;
+
+    measureElement.append(label, notationContainer);
+    output.append(measureElement);
 
     const renderer = new Renderer(
-        output,
+        notationContainer,
         Renderer.Backends.SVG
     );
 
-    renderer.resize(960, 240);
+    renderer.resize(width, 240);
 
     const context = renderer.getContext();
 
-    const stave = new Stave(20, 50, 920);
+    const stave = new Stave(20, 50, width - 40);
 
-    stave
-        .addClef('percussion')
-        .addTimeSignature(
+    if (showClef) {
+        stave.addClef('percussion');
+    }
+
+    if (showTimeSignature) {
+        stave.addTimeSignature(
             `${measure.numerator}/${measure.denominator}`
         );
+    }
 
     stave.setContext(context).draw();
 
@@ -236,9 +274,10 @@ export function renderMeasure(measure: NotatedMeasure): void {
         stem_direction: -1
     });
 
+    // Keep the same horizontal margin used by the original renderer.
     new Formatter()
         .joinVoices([voice])
-        .format([voice], 760);
+        .format([voice], width - 200);
 
     voice.draw(context, stave);
 
@@ -251,4 +290,38 @@ export function renderMeasure(measure: NotatedMeasure): void {
     });
 
     drawAccents(context, stave, measure.notes, staveNotes);
+}
+
+export function renderScore(measures: NotatedMeasure[]): void {
+    const output = document.querySelector<HTMLDivElement>('#output');
+
+    if (!output) {
+        throw new Error('Could not find notation output element.');
+    }
+
+    // Clear the previous song before drawing the new one.
+    output.replaceChildren();
+
+    let previousTimeSignature = '';
+
+    measures.forEach((measure, index) => {
+        const currentTimeSignature =
+            `${measure.numerator}/${measure.denominator}`;
+
+        const showClef = index === 0;
+
+        const showTimeSignature =
+            index === 0 ||
+            currentTimeSignature !== previousTimeSignature;
+
+        renderMeasure(
+            measure,
+            output,
+            index + 1,
+            showClef,
+            showTimeSignature
+        );
+
+        previousTimeSignature = currentTimeSignature;
+    });
 }

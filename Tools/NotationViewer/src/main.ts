@@ -1,8 +1,7 @@
 
 import { notateChart } from './notation/chartAdapter';
 import type { IncomingDrumNotationChart } from './notation/chartAdapter';
-
-import { renderMeasure } from './renderer';
+import { renderScore } from './renderer';
 
 function setStatus(message: string, isError = false): void {
     const status = document.getElementById('status');
@@ -73,16 +72,14 @@ function handleChartMessage(
 
         const measures = notateChart(chart);
 
-        if (measures.length > 0) {
-            renderMeasure(measures[0]);
-        }
+        renderScore(measures);
 
         showChartSummary(chart, measures);
 
         if (measures.length > 0) {
             setStatus(
                 `Successfully notated ${measures.length} measures. ` +
-                'Showing the first measure.'
+                'Scroll horizontally to follow the song.'
             );
         } else {
             setStatus('The chart contains no drum notes.');
