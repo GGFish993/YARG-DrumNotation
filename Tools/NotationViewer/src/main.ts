@@ -1,14 +1,21 @@
-
 import {
     Beam,
     Dot,
+    Flow,
     Formatter,
+    Glyph,
+    GraceNote,
+    GraceNoteGroup,
+    ModifierPosition,
+    Parenthesis,
     Renderer,
     Stave,
     StaveNote,
     Tuplet,
     Voice
 } from 'vexflow';
+
+import type { RenderContext } from 'vexflow';
 
 import { makeMeter, notateMeasure } from './notation/engine';
 import type { Onset } from './notation/engine';
@@ -77,7 +84,7 @@ function testNotationEngine(): ReturnType<typeof notateMeasure> {
         [
             createOnset(
                 0,
-                createHead('f/4', '0:kick:p'),
+                createHead('f/4', '0:kick:p', true),
                 createHead('g/5/x2', '0:yellow:c')
             ),
             createOnset(
@@ -90,7 +97,7 @@ function testNotationEngine(): ReturnType<typeof notateMeasure> {
         [
             createOnset(
                 480,
-                createHead('c/5', '480:red:p'),
+                createHead('c/5', '480:red:p', false, true),
                 createHead('g/5/x2', '480:yellow:c')
             ),
             createOnset(
@@ -108,6 +115,12 @@ function testNotationEngine(): ReturnType<typeof notateMeasure> {
                 1440,
                 createHead('f/4', '1440:kick:p'),
                 createHead('g/5/x2', '1440:yellow:c')
+            ),
+
+            // Second kick is very close to the first, creating a flam.
+            createOnset(
+                1450,
+                createHead('f/4', '1450:kick:p')
             ),
             createOnset(
                 1680,
@@ -147,6 +160,98 @@ function testNotationEngine(): ReturnType<typeof notateMeasure> {
     return result;
 }
 
+
+function drawAccentGlyph(
+    context: RenderContext,
+    x: number,
+    y: number,
+    originX: number,
+    originY: number,
+    scale: number
+): void {
+    const glyph = new Glyph('articAccentAbove', scale);
+
+    glyph.setOrigin(originX, originY);
+
+    context.openGroup('accent');
+    context.setFillStyle('#000');
+    context.setStrokeStyle('#000');
+
+    glyph.render(context, x, y);
+
+    context.closeGroup();
+}
+
+function drawAccents(
+    context: RenderContext,
+    stave: Stave,
+    notes: Note[],
+    staveNotes: StaveNote[]
+): void {
+    const gap = stave.getSpacingBetweenLines();
+    const topLineY = stave.getYForLine(0);
+
+    context.save();
+
+    staveNotes.forEach((staveNote, index) => {
+        const note = notes[index];
+        const accents = note.accents ?? [];
+
+        if (accents.length === 0) {
+            return;
+        }
+
+        const ys = staveNote.getYs();
+
+        // If every notehead is accented, draw one accent above the chord.
+        const wholeChord = note.notes.every(key =>
+            accents.includes(key)
+        );
+
+        if (wholeChord) {
+            const { x } = staveNote.getModifierStartXY(
+                ModifierPosition.ABOVE,
+                0
+            );
+
+            drawAccentGlyph(
+                context,
+                x,
+                Math.min(...ys, topLineY) - gap,
+                0.5,
+                1,
+                Flow.NOTATION_FONT_SCALE
+            );
+
+            return;
+        }
+
+        // Otherwise, draw an accent beside each individually accented head.
+        accents.forEach(key => {
+            const keyIndex = note.notes.indexOf(key);
+
+            if (keyIndex < 0) {
+                return;
+            }
+
+            const { x } = staveNote.getModifierStartXY(
+                ModifierPosition.RIGHT,
+                keyIndex
+            );
+
+            drawAccentGlyph(
+                context,
+                x + gap / 2,
+                ys[keyIndex],
+                0.2,
+                0.5,
+                Flow.NOTATION_FONT_SCALE * 0.8
+            );
+        });
+    });
+
+    context.restore();
+}
 
 function renderVexFlowTest(
     result: ReturnType<typeof notateMeasure>
@@ -196,6 +301,45 @@ function renderVexFlowTest(
             align_center: isMeasureRest,
             stem_direction: -1
         });
+
+        
+    // Add grace notes for flams.
+    if (note.graceNotes?.length) {
+        const graceNotes = note.graceNotes.map(keys =>
+            new GraceNote({
+                keys,
+                duration: '8',
+                slash: true,
+                stem_direction: -1
+            })
+        );
+
+        const graceGroup = new GraceNoteGroup(graceNotes, false);
+
+        if (graceNotes.length > 1) {
+            graceGroup.beamNotes();
+        }
+
+        staveNote.addModifier(graceGroup, 0);
+    }
+
+    // Add parentheses around ghost notes.
+    if (!note.isRest && note.ghosts?.length) {
+        staveNote.keys.forEach((key, keyIndex) => {
+            if (note.ghosts?.includes(key)) {
+                staveNote.addModifier(
+                    new Parenthesis(ModifierPosition.LEFT),
+                    keyIndex
+                );
+
+                staveNote.addModifier(
+                    new Parenthesis(ModifierPosition.RIGHT),
+                    keyIndex
+                );
+            }
+        });
+    }
+
 
         // Add dots when required.
         if (note.dots > 0) {
@@ -262,6 +406,9 @@ function renderVexFlowTest(
     tuplets.forEach(tuplet => {
         tuplet.setContext(context).draw();
     });
+
+    // Draw accents.
+    drawAccents(context, stave, result.notes, staveNotes);
 }
 
 try {
@@ -279,3 +426,88 @@ try {
         true
     );
 }
+
+interface IncomingDrumNotationChart {
+    SchemaVersion: number;
+    Ppq: number;
+    Notes: unknown[];
+    TimeSignatures: unknown[];
+    Tempos: unknown[];
+}
+
+interface CeffyApi {
+    SendToUnity: (message: string) => void;
+    onMessageFromUnity: ((message: string) => void) | null;
+}
+
+declare global {
+    interface Window {
+        ceffy?: CeffyApi;
+    }
+}
+
+let ceffyConnectionAttempts = 0;
+
+function connectToCeffy(): void {
+    const ceffy = window.ceffy;
+
+    // Ceffy's JavaScript API might not have been injected yet.
+    if (!ceffy) {
+        ceffyConnectionAttempts++;
+
+        if (ceffyConnectionAttempts < 50) {
+            window.setTimeout(connectToCeffy, 100);
+        } else {
+            console.error("[Notation Viewer] Ceffy was not found.");
+        }
+
+        return;
+    }
+
+    // Receive messages from Unity.
+    ceffy.onMessageFromUnity = (message: string) => {
+        let chart: IncomingDrumNotationChart;
+
+        try {
+            chart = JSON.parse(message) as IncomingDrumNotationChart;
+        } catch (error) {
+            console.error("[Notation Viewer] Invalid chart JSON:", error);
+            return;
+        }
+
+        if (
+            typeof chart.Ppq !== "number" ||
+            !Array.isArray(chart.Notes) ||
+            !Array.isArray(chart.TimeSignatures) ||
+            !Array.isArray(chart.Tempos)
+        ) {
+            console.error("[Notation Viewer] Received invalid chart data.");
+            return;
+        }
+
+        console.log("[Notation Viewer] Received YARG chart:", chart);
+
+        const output = document.querySelector<HTMLPreElement>(
+            "#conversion-output"
+        );
+
+        if (output) {
+            output.textContent =
+                `Received real YARG chart!\n\n` +
+                `PPQ: ${chart.Ppq}\n` +
+                `Note heads: ${chart.Notes.length}\n` +
+                `Time signatures: ${chart.TimeSignatures.length}\n` +
+                `Tempo changes: ${chart.Tempos.length}`;
+        }
+
+        // Tell Unity that the chart arrived successfully.
+        ceffy.SendToUnity("chart-received");
+    };
+
+    // Tell Unity that the receiver is ready.
+    ceffy.SendToUnity("viewer-ready");
+
+    console.log("[Notation Viewer] Connected to Ceffy.");
+}
+
+connectToCeffy();
