@@ -17,7 +17,6 @@ namespace YARG.Gameplay.Notation
 
         protected override void GameplayAwake()
         {
-            // Find Ceffy automatically if it wasn't assigned in the Inspector.
             if (_ceffyInstance == null)
             {
                 _ceffyInstance = FindAnyObjectByType<CeffyInstance>();
@@ -42,17 +41,13 @@ namespace YARG.Gameplay.Notation
 
         private void HandleCeffyMessage(string message)
         {
-            if (message == "viewer-ready")
+            if (message != "viewer-ready")
             {
-                Debug.Log("[Drum Notation] Ceffy viewer is ready.");
+                return;
+            }
 
-                _viewerReady = true;
-                SendPendingChart();
-            }
-            else if (message == "chart-received")
-            {
-                Debug.Log("[Drum Notation] Ceffy successfully received the chart!");
-            }
+            _viewerReady = true;
+            SendPendingChart();
         }
 
         private void SendPendingChart()
@@ -65,10 +60,7 @@ namespace YARG.Gameplay.Notation
             }
 
             _ceffyInstance.SendToCeffy(_pendingChartJson);
-
             _pendingChartJson = null;
-
-            Debug.Log("[Drum Notation] Sent chart JSON to Ceffy.");
         }
 
         protected override void OnSongStarted()
@@ -92,14 +84,6 @@ namespace YARG.Gameplay.Notation
 
                 _pendingChartJson = JsonUtility.ToJson(data);
 
-                Debug.Log(
-                    $"[Drum Notation] Chart converted! " +
-                    $"Notes: {data.Notes.Length}, " +
-                    $"JSON size: {_pendingChartJson.Length} characters."
-                );
-
-                // Send immediately if the browser is already ready.
-                // Otherwise, SendPendingChart will send it when it becomes ready.
                 SendPendingChart();
 
                 return;
