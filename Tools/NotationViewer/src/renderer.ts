@@ -188,10 +188,6 @@ function renderMeasure(
     measureElement.dataset.endTick = String(measure.endTick);
     measureElement.dataset.measureIndex = String(measureNumber - 1);
 
-    const label = document.createElement('div');
-    label.className = 'measure-number';
-    label.textContent = `Measure ${measureNumber}`;
-
     const notationContainer = document.createElement('div');
     notationContainer.className = 'measure-notation';
 
@@ -199,7 +195,7 @@ function renderMeasure(
 
     measureElement.style.width = `${width}px`;
 
-    measureElement.append(label, notationContainer);
+    measureElement.append(notationContainer);
     output.append(measureElement);
 
     const renderer = new Renderer(
@@ -554,22 +550,13 @@ export function updatePlayhead(tick: number): void {
         scoreOutput.scrollLeft +
         x;
 
-    const margin = 80;
+    // Keep the playhead near the left side of the viewport.
+    const leftOffset = 72;
 
-    if (
-        contentX >
-        scoreOutput.scrollLeft + scoreOutput.clientWidth - margin
-    ) {
-        scoreOutput.scrollLeft =
-            contentX - scoreOutput.clientWidth + margin;
-    } else if (
-        contentX < scoreOutput.scrollLeft + margin
-    ) {
-        scoreOutput.scrollLeft = Math.max(
-            0,
-            contentX - margin
-        );
-    }
+    scoreOutput.scrollLeft = Math.max(
+        0,
+        contentX - leftOffset
+    );
 }
 
 export function updateNoteResult(
