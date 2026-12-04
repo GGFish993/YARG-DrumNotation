@@ -84,6 +84,29 @@
             pointer-events: none;
         }
         
+        .notation-note-result {
+            position: absolute;
+            z-index: 4;
+
+            display: none;
+
+            border: 3px solid transparent;
+            border-radius: 50%;
+
+            background: transparent;
+            box-sizing: border-box;
+            pointer-events: none;
+        }
+
+        .notation-note-result.hit {
+            display: block;
+            border-color: #16a34a;
+        }
+
+        .notation-note-result.miss {
+            display: block;
+            border-color: #dc2626;
+        }
     </style>
 </head>
 

@@ -1,7 +1,11 @@
 
 import { notateChart } from './notation/chartAdapter';
 import type { IncomingDrumNotationChart } from './notation/chartAdapter';
-import { renderScore, updatePlayhead } from './renderer';
+import {
+    renderScore,
+    updatePlayhead,
+    updateNoteResult
+} from './renderer';
 
 let activeChart: IncomingDrumNotationChart | null = null;
 
@@ -135,6 +139,31 @@ function handleChartMessage(
     }
 }
 
+function handleMessageFromUnity(
+    message: string,
+    ceffy: CeffyApi
+): void {
+    const hitPrefix = 'note-hit:';
+    const missPrefix = 'note-miss:';
+
+    if (message.startsWith(hitPrefix)) {
+        const noteId = message.substring(hitPrefix.length);
+
+        updateNoteResult(noteId, 'hit');
+        return;
+    }
+
+    if (message.startsWith(missPrefix)) {
+        const noteId = message.substring(missPrefix.length);
+
+        updateNoteResult(noteId, 'miss');
+        return;
+    }
+
+    // Anything else is treated as chart data.
+    handleChartMessage(message, ceffy);
+}
+
 interface CeffyApi {
     SendToUnity: (message: string) => void;
     onMessageFromUnity: ((message: string) => void) | null;
@@ -167,7 +196,7 @@ function connectToCeffy(): void {
     }
 
     ceffy.onMessageFromUnity = (message: string) => {
-        handleChartMessage(message, ceffy);
+        handleMessageFromUnity(message, ceffy);
     };
 
     window.yargSetPlaybackTime = (seconds: number) => {

@@ -36,6 +36,8 @@ let renderedMeasures: RenderedMeasure[] = [];
 let scoreOutput: HTMLDivElement | null = null;
 let activeMeasureIndex = -1;
 
+const noteResultMarkers = new Map<string, HTMLDivElement>();
+
 function drawAccentGlyph(
     context: RenderContext,
     x: number,
@@ -142,6 +144,36 @@ function getMeasureWidth(measure: NotatedMeasure): number {
     );
 }
 
+function addNoteResultMarker(
+    container: HTMLDivElement,
+    noteHead: {
+        getAbsoluteX(): number;
+        getY(): number;
+        getWidth(): number;
+    },
+    noteId: string | null | undefined,
+    staffSpace: number
+): void {
+    if (!noteId) {
+        return;
+    }
+
+    const marker = document.createElement('div');
+    marker.className = 'notation-note-result';
+    marker.dataset.noteId = noteId;
+
+    const width = noteHead.getWidth() + 10;
+    const height = staffSpace + 8;
+
+    marker.style.left = `${noteHead.getAbsoluteX() - 5}px`;
+    marker.style.top = `${noteHead.getY() - height / 2}px`;
+    marker.style.width = `${width}px`;
+    marker.style.height = `${height}px`;
+
+    container.append(marker);
+    noteResultMarkers.set(noteId, marker);
+}
+
 function renderMeasure(
     measure: NotatedMeasure,
     output: HTMLDivElement,
@@ -194,6 +226,7 @@ function renderMeasure(
     stave.setContext(context).draw();
 
     const tupletGroups = new Map<number, StaveNote[]>();
+    const graceNotesByNote: GraceNote[][] = [];
 
     const staveNotes = measure.notes.map(note => {
         const isMeasureRest =
@@ -210,6 +243,8 @@ function renderMeasure(
             stem_direction: -1
         });
 
+        let graceNotesForNote: GraceNote[] = [];
+
         // Flam grace notes.
         if (note.graceNotes?.length) {
             const graceNotes = note.graceNotes.map(keys =>
@@ -222,6 +257,7 @@ function renderMeasure(
             );
 
             const graceGroup = new GraceNoteGroup(graceNotes, false);
+            graceNotesForNote = graceNotes;
 
             if (graceNotes.length > 1) {
                 graceGroup.beamNotes();
@@ -261,6 +297,8 @@ function renderMeasure(
             group.push(staveNote);
             tupletGroups.set(note.tupletId, group);
         }
+
+        graceNotesByNote.push(graceNotesForNote);
 
         return staveNote;
     });
@@ -307,6 +345,39 @@ function renderMeasure(
     });
 
     drawAccents(context, stave, measure.notes, staveNotes);
+
+    // Create a result marker for every individual notehead.
+    const staffSpace = stave.getSpacingBetweenLines();
+
+    measure.notes.forEach((note, noteIndex) => {
+        const staveNote = staveNotes[noteIndex];
+
+        // Main noteheads.
+        staveNote.noteHeads.forEach((noteHead, headIndex) => {
+            addNoteResultMarker(
+                notationContainer,
+                noteHead,
+                note.noteIds[headIndex],
+                staffSpace
+            );
+        });
+
+        // Flam grace noteheads.
+        const graceNotes = graceNotesByNote[noteIndex];
+
+        graceNotes.forEach((graceNote, graceIndex) => {
+            const graceIds = note.graceNoteIds?.[graceIndex] ?? [];
+
+            graceNote.noteHeads.forEach((noteHead, headIndex) => {
+                addNoteResultMarker(
+                    notationContainer,
+                    noteHead,
+                    graceIds[headIndex],
+                    staffSpace
+                );
+            });
+        });
+    });
 
     // Collect the horizontal positions of the written events.
     const anchors: PlaybackAnchor[] = staveNotes.map(
@@ -361,6 +432,7 @@ export function renderScore(measures: NotatedMeasure[]): void {
     renderedMeasures = [];
     scoreOutput = output;
     activeMeasureIndex = -1;
+    noteResultMarkers.clear();
 
     // Clear the previous song before drawing the new one.
     output.replaceChildren();
@@ -498,4 +570,18 @@ export function updatePlayhead(tick: number): void {
             contentX - margin
         );
     }
+}
+
+export function updateNoteResult(
+    noteId: string,
+    result: 'hit' | 'miss'
+): void {
+    const marker = noteResultMarkers.get(noteId);
+
+    if (!marker) {
+        return;
+    }
+
+    marker.classList.remove('hit', 'miss');
+    marker.classList.add(result);
 }
