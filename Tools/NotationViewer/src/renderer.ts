@@ -1,4 +1,5 @@
 import {
+    BarlineType,
     Beam,
     Dot,
     Flow,
@@ -193,7 +194,9 @@ function renderMeasure(
 
     const width = getMeasureWidth(measure);
 
-    measureElement.style.width = `${width}px`;
+    // The stave has 20px margins on each side.
+    // Overlap adjacent measure containers by those 40px.
+    measureElement.style.width = `${width - 40}px`;
 
     measureElement.append(notationContainer);
     output.append(measureElement);
@@ -208,6 +211,12 @@ function renderMeasure(
     const context = renderer.getContext();
 
     const stave = new Stave(20, 50, width - 40);
+
+    // Only the first measure has a beginning barline.
+    // Every later measure uses the previous measure's ending barline.
+    if (!showClef) {
+        stave.setBegBarType(BarlineType.NONE);
+    }
 
     if (showClef) {
         stave.addClef('percussion');
@@ -325,10 +334,13 @@ function renderMeasure(
         stem_direction: -1
     });
 
-    // Keep the same horizontal margin used by the original renderer.
+    // Format the notes across the actual available stave width.
+    const noteStartX = stave.getNoteStartX();
+    const noteEndX = stave.getNoteEndX();
+
     new Formatter()
         .joinVoices([voice])
-        .format([voice], width - 200);
+        .format([voice], noteEndX - noteStartX);
 
     voice.draw(context, stave);
 
@@ -550,7 +562,14 @@ export function updatePlayhead(tick: number): void {
         scoreOutput.scrollLeft +
         x;
 
-    // Keep the playhead near the left side of the viewport.
+    // Keep the opening measure fully visible so its time signature
+    // and percussion clef aren't scrolled out of view.
+    if (measureIndex === 0) {
+        scoreOutput.scrollLeft = 0;
+        return;
+    }
+
+    // Keep later measures near the left side of the viewport.
     const leftOffset = 72;
 
     scoreOutput.scrollLeft = Math.max(
