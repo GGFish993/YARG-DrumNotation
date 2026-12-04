@@ -19,6 +19,23 @@ import type { RenderContext } from 'vexflow';
 import type { Note } from './notation/types';
 import type { NotatedMeasure } from './notation/chartAdapter';
 
+interface PlaybackAnchor {
+    tick: number;
+    x: number;
+}
+
+interface RenderedMeasure {
+    startTick: number;
+    endTick: number;
+    element: HTMLDivElement;
+    playhead: HTMLDivElement;
+    anchors: PlaybackAnchor[];
+}
+
+let renderedMeasures: RenderedMeasure[] = [];
+let scoreOutput: HTMLDivElement | null = null;
+let activeMeasureIndex = -1;
+
 function drawAccentGlyph(
     context: RenderContext,
     x: number,
@@ -131,7 +148,7 @@ function renderMeasure(
     measureNumber: number,
     showClef: boolean,
     showTimeSignature: boolean
-): void {
+): RenderedMeasure {
     const measureElement = document.createElement('div');
     measureElement.className = 'measure';
 
@@ -290,6 +307,48 @@ function renderMeasure(
     });
 
     drawAccents(context, stave, measure.notes, staveNotes);
+
+    // Collect the horizontal positions of the written events.
+    const anchors: PlaybackAnchor[] = staveNotes.map(
+        (staveNote, index) => ({
+            tick:
+                measure.notes[index].sourceTick ??
+                measure.notes[index].tick,
+
+            x: staveNote.getAbsoluteX()
+        })
+    );
+
+    anchors.sort((a, b) => a.tick - b.tick);
+
+    // Include measure boundaries when they don't already have an event.
+    if (!anchors.some(anchor => anchor.tick === measure.startTick)) {
+        anchors.unshift({
+            tick: measure.startTick,
+            x: stave.getNoteStartX()
+        });
+    }
+
+    if (!anchors.some(anchor => anchor.tick === measure.endTick)) {
+        anchors.push({
+            tick: measure.endTick,
+            x: stave.getNoteEndX()
+        });
+    }
+
+    const playhead = document.createElement('div');
+    playhead.className = 'notation-playhead';
+    playhead.style.display = 'none';
+
+    notationContainer.append(playhead);
+
+    return {
+        startTick: measure.startTick,
+        endTick: measure.endTick,
+        element: measureElement,
+        playhead,
+        anchors
+    };
 }
 
 export function renderScore(measures: NotatedMeasure[]): void {
@@ -298,6 +357,10 @@ export function renderScore(measures: NotatedMeasure[]): void {
     if (!output) {
         throw new Error('Could not find notation output element.');
     }
+
+    renderedMeasures = [];
+    scoreOutput = output;
+    activeMeasureIndex = -1;
 
     // Clear the previous song before drawing the new one.
     output.replaceChildren();
@@ -314,14 +377,125 @@ export function renderScore(measures: NotatedMeasure[]): void {
             index === 0 ||
             currentTimeSignature !== previousTimeSignature;
 
-        renderMeasure(
-            measure,
-            output,
-            index + 1,
-            showClef,
-            showTimeSignature
+        renderedMeasures.push(
+            renderMeasure(
+                measure,
+                output,
+                index + 1,
+                showClef,
+                showTimeSignature
+            )
         );
 
         previousTimeSignature = currentTimeSignature;
     });
+}
+
+function getXForTick(
+    anchors: PlaybackAnchor[],
+    tick: number
+): number {
+    if (anchors.length === 0) {
+        return 0;
+    }
+
+    if (tick <= anchors[0].tick) {
+        return anchors[0].x;
+    }
+
+    const last = anchors[anchors.length - 1];
+
+    if (tick >= last.tick) {
+        return last.x;
+    }
+
+    for (let i = 1; i < anchors.length; i++) {
+        const left = anchors[i - 1];
+        const right = anchors[i];
+
+        if (tick > right.tick) {
+            continue;
+        }
+
+        const tickRange = right.tick - left.tick;
+
+        if (tickRange <= 0) {
+            return right.x;
+        }
+
+        const progress =
+            (tick - left.tick) / tickRange;
+
+        return left.x + (right.x - left.x) * progress;
+    }
+
+    return last.x;
+}
+
+export function updatePlayhead(tick: number): void {
+    if (
+        !scoreOutput ||
+        renderedMeasures.length === 0 ||
+        !Number.isFinite(tick)
+    ) {
+        return;
+    }
+
+    let measureIndex = renderedMeasures.findIndex(
+        measure =>
+            tick >= measure.startTick &&
+            tick < measure.endTick
+    );
+
+    // Clamp playback outside the score to its nearest measure.
+    if (measureIndex < 0) {
+        measureIndex =
+            tick < renderedMeasures[0].startTick
+                ? 0
+                : renderedMeasures.length - 1;
+    }
+
+    const measure = renderedMeasures[measureIndex];
+
+    if (activeMeasureIndex !== measureIndex) {
+        if (activeMeasureIndex >= 0) {
+            renderedMeasures[
+                activeMeasureIndex
+            ].playhead.style.display = 'none';
+        }
+
+        measure.playhead.style.display = 'block';
+        activeMeasureIndex = measureIndex;
+    }
+
+    const x = getXForTick(measure.anchors, tick);
+
+    measure.playhead.style.left = `${x}px`;
+
+    // Automatically scroll to keep the playhead visible.
+    const outputRect = scoreOutput.getBoundingClientRect();
+    const measureRect = measure.element.getBoundingClientRect();
+
+    const contentX =
+        measureRect.left -
+        outputRect.left +
+        scoreOutput.scrollLeft +
+        x;
+
+    const margin = 80;
+
+    if (
+        contentX >
+        scoreOutput.scrollLeft + scoreOutput.clientWidth - margin
+    ) {
+        scoreOutput.scrollLeft =
+            contentX - scoreOutput.clientWidth + margin;
+    } else if (
+        contentX < scoreOutput.scrollLeft + margin
+    ) {
+        scoreOutput.scrollLeft = Math.max(
+            0,
+            contentX - margin
+        );
+    }
 }

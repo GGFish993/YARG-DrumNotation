@@ -4,6 +4,7 @@ using UnityEngine;
 using YARG.Core;
 using YARG.Gameplay;
 using YARG.Gameplay.Player;
+using System.Globalization;
 
 namespace YARG.Gameplay.Notation
 {
@@ -12,6 +13,7 @@ namespace YARG.Gameplay.Notation
         [SerializeField]
         private CeffyInstance _ceffyInstance;
 
+        private bool _chartReceived;
         private bool _viewerReady;
         private string _pendingChartJson;
 
@@ -31,6 +33,24 @@ namespace YARG.Gameplay.Notation
             _ceffyInstance.OnMessageFromCeffy += HandleCeffyMessage;
         }
 
+        private void Update()
+        {
+            if (!_chartReceived || _ceffyInstance == null)
+            {
+                return;
+            }
+
+            // VisualTime is in seconds and includes YARG's video calibration.
+            string time = GameManager.VisualTime.ToString(
+                "R",
+                CultureInfo.InvariantCulture
+            );
+
+            _ceffyInstance.ExecuteJS(
+                $"window.yargSetPlaybackTime({time});"
+            );
+        }
+
         protected override void GameplayDestroy()
         {
             if (_ceffyInstance != null)
@@ -41,13 +61,17 @@ namespace YARG.Gameplay.Notation
 
         private void HandleCeffyMessage(string message)
         {
-            if (message != "viewer-ready")
+            if (message == "viewer-ready")
             {
-                return;
-            }
+                _viewerReady = true;
+                _chartReceived = false;
 
-            _viewerReady = true;
-            SendPendingChart();
+                SendPendingChart();
+            }
+            else if (message == "chart-received")
+            {
+                _chartReceived = true;
+            }
         }
 
         private void SendPendingChart()

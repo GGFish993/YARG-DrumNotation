@@ -1,7 +1,9 @@
 
 import { notateChart } from './notation/chartAdapter';
 import type { IncomingDrumNotationChart } from './notation/chartAdapter';
-import { renderScore } from './renderer';
+import { renderScore, updatePlayhead } from './renderer';
+
+let activeChart: IncomingDrumNotationChart | null = null;
 
 function setStatus(message: string, isError = false): void {
     const status = document.getElementById('status');
@@ -53,6 +55,42 @@ function showChartSummary(
     ].join('\n');
 }
 
+function secondsToTick(
+    seconds: number,
+    chart: IncomingDrumNotationChart
+): number {
+    const tempos = [...chart.Tempos]
+        .filter(tempo =>
+            Number.isFinite(tempo.Tick) &&
+            Number.isFinite(tempo.TimeSeconds) &&
+            Number.isFinite(tempo.Bpm) &&
+            tempo.Bpm > 0
+        )
+        .sort((a, b) => a.TimeSeconds - b.TimeSeconds);
+
+    // Defensive fallback. YARG normally supplies a tempo at tick zero.
+    if (tempos.length === 0) {
+        return seconds * chart.Ppq * 2;
+    }
+
+    // Find the tempo event that applies at this time.
+    let activeTempo = tempos[0];
+
+    for (const tempo of tempos) {
+        if (tempo.TimeSeconds > seconds) {
+            break;
+        }
+
+        activeTempo = tempo;
+    }
+
+    const ticksPerSecond =
+        chart.Ppq * activeTempo.Bpm / 60;
+
+    return activeTempo.Tick +
+        (seconds - activeTempo.TimeSeconds) * ticksPerSecond;
+}
+
 function handleChartMessage(
     message: string,
     ceffy: CeffyApi
@@ -73,6 +111,7 @@ function handleChartMessage(
         const measures = notateChart(chart);
 
         renderScore(measures);
+        activeChart = chart;
 
         showChartSummary(chart, measures);
 
@@ -104,6 +143,8 @@ interface CeffyApi {
 declare global {
     interface Window {
         ceffy?: CeffyApi;
+
+        yargSetPlaybackTime?: (seconds: number) => void;
     }
 }
 
@@ -127,6 +168,16 @@ function connectToCeffy(): void {
 
     ceffy.onMessageFromUnity = (message: string) => {
         handleChartMessage(message, ceffy);
+    };
+
+    window.yargSetPlaybackTime = (seconds: number) => {
+        if (!activeChart || !Number.isFinite(seconds)) {
+            return;
+        }
+
+        const tick = secondsToTick(seconds, activeChart);
+
+        updatePlayhead(tick);
     };
 
     // Tell Unity that the chart receiver is ready.
