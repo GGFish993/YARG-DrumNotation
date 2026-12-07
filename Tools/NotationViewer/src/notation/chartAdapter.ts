@@ -26,6 +26,7 @@ export interface DrumNotationTempo {
 
 export interface IncomingDrumNotationChart {
     SchemaVersion: number;
+    ChartId: number;
     Ppq: number;
     Notes: DrumNotationNoteHead[];
     TimeSignatures: DrumNotationTimeSignature[];
@@ -42,9 +43,9 @@ export interface NotatedMeasure {
     tuplets: TupletMeta[];
 }
 
-export function notateChart(
+export function* iterateNotatedMeasures(
     chart: IncomingDrumNotationChart
-): NotatedMeasure[] {
+): Generator<NotatedMeasure, void, undefined> {
     if (!Number.isFinite(chart.Ppq) || chart.Ppq <= 0) {
         throw new Error(`Invalid chart PPQ: ${chart.Ppq}`);
     }
@@ -91,17 +92,16 @@ export function notateChart(
     }
 
     if (sortedNotes.length === 0) {
-        return [];
+        return;
     }
 
     const lastNoteTick = sortedNotes[sortedNotes.length - 1].Tick;
-
-    const measures: NotatedMeasure[] = [];
 
     let measureStartTick = 0;
     let signatureIndex = 0;
     let noteIndex = 0;
     let nextTupletId = 0;
+    let measureCount = 0;
 
     // Process the chart one measure at a time.
     while (measureStartTick <= lastNoteTick) {
@@ -229,7 +229,17 @@ export function notateChart(
             () => nextTupletId++
         );
 
-        measures.push({
+        if (measureEndTick <= measureStartTick) {
+            throw new Error('Invalid measure length.');
+        }
+
+        measureCount++;
+
+        if (measureCount > 10000) {
+            throw new Error('Chart contains too many measures.');
+        }
+
+        yield {
             startTick: measureStartTick,
             endTick: measureEndTick,
             numerator: signature.Numerator,
@@ -237,18 +247,14 @@ export function notateChart(
             meter,
             notes: result.notes,
             tuplets: result.tuplets
-        });
-
-        if (measureEndTick <= measureStartTick) {
-            throw new Error('Invalid measure length.');
-        }
+        };
 
         measureStartTick = measureEndTick;
-
-        if (measures.length > 10000) {
-            throw new Error('Chart contains too many measures.');
-        }
     }
+}
 
-    return measures;
+export function notateChart(
+    chart: IncomingDrumNotationChart
+): NotatedMeasure[] {
+    return [...iterateNotatedMeasures(chart)];
 }

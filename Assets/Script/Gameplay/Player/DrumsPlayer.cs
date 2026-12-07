@@ -149,6 +149,7 @@ namespace YARG.Gameplay.Player
         };
 
         public DrumsEngineParameters EngineParams { get; private set; }
+        public InstrumentDifficulty<DrumNote> FullNoteTrack => OriginalNoteTrack;
 
         [Header("Drums Specific")]
         [SerializeField]

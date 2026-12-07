@@ -1,13 +1,19 @@
 
-import { notateChart } from './notation/chartAdapter';
-import type { IncomingDrumNotationChart } from './notation/chartAdapter';
+import { iterateNotatedMeasures } from './notation/chartAdapter';
+import type {
+    IncomingDrumNotationChart,
+    NotatedMeasure
+} from './notation/chartAdapter';
 import {
+    clearNoteResults,
     renderScore,
+    renderScoreProgressively,
     updatePlayhead,
     updateNoteResult
 } from './renderer';
 
 let activeChart: IncomingDrumNotationChart | null = null;
+let chartRequestId = 0;
 
 function setStatus(message: string, isError = false): void {
     const status = document.getElementById('status');
@@ -22,7 +28,7 @@ function setStatus(message: string, isError = false): void {
 
 function showChartSummary(
     chart: IncomingDrumNotationChart,
-    measures: ReturnType<typeof notateChart>
+    measures: NotatedMeasure[]
 ): void {
     const output = document.querySelector<HTMLPreElement>(
         '#conversion-output'
@@ -95,15 +101,31 @@ function secondsToTick(
         (seconds - activeTempo.TimeSeconds) * ticksPerSecond;
 }
 
-function handleChartMessage(
+async function handleChartMessage(
     message: string,
+    expectedChartId: number,
     ceffy: CeffyApi
-): void {
+): Promise<void> {
+    const requestId = ++chartRequestId;
+
     try {
+        activeChart = null;
+        renderScore([]);
+        setStatus('Preparing drum notation...');
+        await new Promise<void>(resolve =>
+            window.setTimeout(resolve, 0)
+        );
+
+        if (requestId !== chartRequestId) {
+            return;
+        }
+
         const chart =
             JSON.parse(message) as IncomingDrumNotationChart;
 
         if (
+            !Number.isSafeInteger(chart.ChartId) ||
+            chart.ChartId !== expectedChartId ||
             typeof chart.Ppq !== 'number' ||
             !Array.isArray(chart.Notes) ||
             !Array.isArray(chart.TimeSignatures) ||
@@ -112,11 +134,43 @@ function handleChartMessage(
             throw new Error('Invalid chart structure.');
         }
 
-        const measures = notateChart(chart);
+        const measures: NotatedMeasure[] = [];
 
-        renderScore(measures);
+        for (const measure of iterateNotatedMeasures(chart)) {
+            if (requestId !== chartRequestId) {
+                return;
+            }
+
+            measures.push(measure);
+
+            if (measures.length % 8 === 0) {
+                setStatus(
+                    `Preparing notation (${measures.length} measures)...`
+                );
+                ceffy.SendToUnity(`chart-progress:${expectedChartId}`);
+                await new Promise<void>(resolve =>
+                    window.setTimeout(resolve, 0)
+                );
+            }
+        }
+
+        const rendered = await renderScoreProgressively(
+            measures,
+            () => requestId !== chartRequestId,
+            renderedMeasures => {
+                setStatus(
+                    `Rendering notation (${renderedMeasures}/` +
+                    `${measures.length} measures)...`
+                );
+                ceffy.SendToUnity(`chart-progress:${expectedChartId}`);
+            }
+        );
+
+        if (!rendered || requestId !== chartRequestId) {
+            return;
+        }
+
         activeChart = chart;
-
         showChartSummary(chart, measures);
 
         if (measures.length > 0) {
@@ -128,14 +182,21 @@ function handleChartMessage(
             setStatus('The chart contains no drum notes.');
         }
 
-        ceffy.SendToUnity('chart-received');
+        ceffy.SendToUnity(`chart-received:${expectedChartId}`);
     } catch (error) {
+        if (requestId !== chartRequestId) {
+            return;
+        }
+
         console.error('[Notation Viewer] Chart processing failed:', error);
+        activeChart = null;
+        renderScore([]);
 
         setStatus(
             error instanceof Error ? error.message : String(error),
             true
         );
+        ceffy.SendToUnity(`chart-error:${expectedChartId}`);
     }
 }
 
@@ -145,6 +206,29 @@ function handleMessageFromUnity(
 ): void {
     const hitPrefix = 'note-hit:';
     const missPrefix = 'note-miss:';
+    const chartPrefix = 'chart:';
+
+    if (message === 'clear-chart') {
+        chartRequestId++;
+        renderScore([]);
+        activeChart = null;
+
+        const summary = document.querySelector<HTMLPreElement>(
+            '#conversion-output'
+        );
+
+        if (summary) {
+            summary.textContent = '';
+        }
+
+        setStatus('No Pro Drums chart is available.');
+        return;
+    }
+
+    if (message === 'clear-note-results') {
+        clearNoteResults();
+        return;
+    }
 
     if (message.startsWith(hitPrefix)) {
         const noteId = message.substring(hitPrefix.length);
@@ -160,8 +244,30 @@ function handleMessageFromUnity(
         return;
     }
 
-    // Anything else is treated as chart data.
-    handleChartMessage(message, ceffy);
+    if (message.startsWith(chartPrefix)) {
+        const idEnd = message.indexOf(':', chartPrefix.length);
+        const chartId = Number(
+            message.substring(chartPrefix.length, idEnd)
+        );
+
+        if (
+            idEnd < 0 ||
+            !Number.isSafeInteger(chartId)
+        ) {
+            setStatus('Received an invalid chart message.', true);
+            return;
+        }
+
+        ceffy.SendToUnity(`chart-processing:${chartId}`);
+        void handleChartMessage(
+            message.substring(idEnd + 1),
+            chartId,
+            ceffy
+        );
+        return;
+    }
+
+    console.warn('[Notation Viewer] Ignoring unknown Unity message.');
 }
 
 interface CeffyApi {
@@ -209,10 +315,10 @@ function connectToCeffy(): void {
         updatePlayhead(tick);
     };
 
+    setStatus('Connected. Waiting for a YARG chart...');
+
     // Tell Unity that the chart receiver is ready.
     ceffy.SendToUnity('viewer-ready');
-
-    setStatus('Connected. Waiting for a YARG chart...');
 }
 
 connectToCeffy();

@@ -430,7 +430,7 @@ function renderMeasure(
     };
 }
 
-export function renderScore(measures: NotatedMeasure[]): void {
+function beginScoreRender(): HTMLDivElement {
     const output = document.querySelector<HTMLDivElement>('#output');
 
     if (!output) {
@@ -445,30 +445,85 @@ export function renderScore(measures: NotatedMeasure[]): void {
     // Clear the previous song before drawing the new one.
     output.replaceChildren();
 
+    return output;
+}
+
+function renderMeasureAt(
+    measures: NotatedMeasure[],
+    output: HTMLDivElement,
+    index: number,
+    previousTimeSignature: string
+): string {
+    const measure = measures[index];
+    const currentTimeSignature =
+        `${measure.numerator}/${measure.denominator}`;
+
+    const showClef = index === 0;
+
+    const showTimeSignature =
+        index === 0 ||
+        currentTimeSignature !== previousTimeSignature;
+
+    renderedMeasures.push(
+        renderMeasure(
+            measure,
+            output,
+            index + 1,
+            showClef,
+            showTimeSignature
+        )
+    );
+
+    return currentTimeSignature;
+}
+
+export function renderScore(measures: NotatedMeasure[]): void {
+    const output = beginScoreRender();
     let previousTimeSignature = '';
 
-    measures.forEach((measure, index) => {
-        const currentTimeSignature =
-            `${measure.numerator}/${measure.denominator}`;
+    measures.forEach((_, index) => {
+        previousTimeSignature = renderMeasureAt(
+            measures,
+            output,
+            index,
+            previousTimeSignature
+        );
+    });
+}
 
-        const showClef = index === 0;
+export async function renderScoreProgressively(
+    measures: NotatedMeasure[],
+    isCancelled: () => boolean,
+    onProgress: (renderedMeasures: number) => void
+): Promise<boolean> {
+    const output = beginScoreRender();
+    let previousTimeSignature = '';
 
-        const showTimeSignature =
-            index === 0 ||
-            currentTimeSignature !== previousTimeSignature;
+    for (let index = 0; index < measures.length; index++) {
+        if (isCancelled()) {
+            return false;
+        }
 
-        renderedMeasures.push(
-            renderMeasure(
-                measure,
-                output,
-                index + 1,
-                showClef,
-                showTimeSignature
-            )
+        previousTimeSignature = renderMeasureAt(
+            measures,
+            output,
+            index,
+            previousTimeSignature
         );
 
-        previousTimeSignature = currentTimeSignature;
-    });
+        if ((index + 1) % 8 === 0) {
+            onProgress(index + 1);
+            await new Promise<void>(resolve =>
+                window.setTimeout(resolve, 0)
+            );
+        }
+    }
+
+    if (measures.length % 8 !== 0) {
+        onProgress(measures.length);
+    }
+
+    return !isCancelled();
 }
 
 function getXForTick(
@@ -553,6 +608,13 @@ export function updatePlayhead(tick: number): void {
     measure.playhead.style.left = `${x}px`;
 
     // Automatically scroll to keep the playhead visible.
+    // Keep the opening measure fully visible so its time signature
+    // and percussion clef aren't scrolled out of view.
+    if (measureIndex === 0) {
+        scoreOutput.scrollLeft = 0;
+        return;
+    }
+
     const outputRect = scoreOutput.getBoundingClientRect();
     const measureRect = measure.element.getBoundingClientRect();
 
@@ -561,13 +623,6 @@ export function updatePlayhead(tick: number): void {
         outputRect.left +
         scoreOutput.scrollLeft +
         x;
-
-    // Keep the opening measure fully visible so its time signature
-    // and percussion clef aren't scrolled out of view.
-    if (measureIndex === 0) {
-        scoreOutput.scrollLeft = 0;
-        return;
-    }
 
     // Keep later measures near the left side of the viewport.
     const leftOffset = 72;
@@ -590,4 +645,10 @@ export function updateNoteResult(
 
     marker.classList.remove('hit', 'miss');
     marker.classList.add(result);
+}
+
+export function clearNoteResults(): void {
+    noteResultMarkers.forEach(marker => {
+        marker.classList.remove('hit', 'miss');
+    });
 }

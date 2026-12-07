@@ -8,6 +8,8 @@ namespace YARG.Gameplay.Notation
     {
         public int SchemaVersion = 1;
 
+        public long ChartId;
+
         public long Ppq;
 
         public DrumNotationNoteHeadData[] Notes =

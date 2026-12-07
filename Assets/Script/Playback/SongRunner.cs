@@ -704,8 +704,9 @@ namespace YARG.Playback
         {
             if (!PauseOverridden)
             {
+                bool wasPaused = Paused;
                 Pause();
-                _resumeAfterOverride = true;
+                _resumeAfterOverride = !wasPaused;
             }
 
             _pauseOverrides++;
