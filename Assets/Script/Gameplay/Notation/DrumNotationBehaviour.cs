@@ -20,6 +20,7 @@ namespace YARG.Gameplay.Notation
         private bool _viewerReady;
         private string _pendingChartJson;
         private DrumsEngine _subscribedDrumsEngine;
+        private DrumsPlayer _drumsPlayer;
         private readonly Queue<string> _pendingNoteResults = new();
 
         protected override void GameplayAwake()
@@ -40,22 +41,18 @@ namespace YARG.Gameplay.Notation
 
         private void Update()
         {
-            if (!_chartReceived || _ceffyInstance == null)
+            // Practice mode can replace the drum engine when selecting a section.
+            // If that happens, move our event subscriptions to the new engine.
+            if (_drumsPlayer != null && _drumsPlayer.Engine != _subscribedDrumsEngine)
             {
-                return;
+                SubscribeToDrumEvents(_drumsPlayer);
             }
 
-            // VisualTime is in seconds and includes YARG's video calibration.
-            string time = GameManager.VisualTime.ToString(
-                "R",
-                CultureInfo.InvariantCulture
-            );
+            if (!_chartReceived || _ceffyInstance == null) return;
 
-            _ceffyInstance.ExecuteJS(
-                $"window.yargSetPlaybackTime({time});"
-            );
+            string time = GameManager.VisualTime.ToString("R", CultureInfo.InvariantCulture);
+            _ceffyInstance.ExecuteJS($"window.yargSetPlaybackTime({time});");
         }
-
         protected override void GameplayDestroy()
         {
             if (_ceffyInstance != null)
@@ -63,6 +60,7 @@ namespace YARG.Gameplay.Notation
                 _ceffyInstance.OnMessageFromCeffy -= HandleCeffyMessage;
             }
             UnsubscribeFromDrumEvents();
+            _drumsPlayer = null;
         }
 
         private void SubscribeToDrumEvents(DrumsPlayer drumsPlayer)
@@ -162,18 +160,15 @@ namespace YARG.Gameplay.Notation
 
         protected override void OnSongStarted()
         {
+            _drumsPlayer = null;
+            UnsubscribeFromDrumEvents();
+
             foreach (var player in GameManager.Players)
             {
-                if (player is not DrumsPlayer drumsPlayer)
-                {
-                    continue;
-                }
+                if (player is not DrumsPlayer drumsPlayer) continue;
+                if (drumsPlayer.Player.Profile.CurrentInstrument != Instrument.ProDrums) continue;
 
-                if (drumsPlayer.Player.Profile.CurrentInstrument != Instrument.ProDrums)
-                {
-                    continue;
-                }
-
+                _drumsPlayer = drumsPlayer;
                 SubscribeToDrumEvents(drumsPlayer);
 
                 var data = YargDrumNotationAdapter.Convert(
@@ -182,15 +177,11 @@ namespace YARG.Gameplay.Notation
                 );
 
                 _pendingChartJson = JsonUtility.ToJson(data);
-
                 SendPendingChart();
-
                 return;
             }
 
-            Debug.LogWarning(
-                "[Drum Notation] No Pro Drums player found."
-            );
+            Debug.LogWarning("[Drum Notation] No Pro Drums player found.");
         }
     }
 }
