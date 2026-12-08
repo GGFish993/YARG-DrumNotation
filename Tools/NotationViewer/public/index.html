@@ -72,28 +72,44 @@
             pointer-events: none;
         }
 
+
         .notation-note-result {
             position: absolute;
             z-index: 4;
 
             display: none;
-
-            border: 3px solid transparent;
-            border-radius: 50%;
+            align-items: center;
+            justify-content: center;
 
             background: transparent;
+            border: none;
+
+            font-family: Arial, sans-serif;
+            font-size: 22px;
+            font-weight: 900;
+            line-height: 1;
+
             pointer-events: none;
         }
 
-        .notation-note-result.hit {
+        .notation-note-result::after {
             display: block;
-            border-color: #16a34a;
+            text-shadow:
+                -1px -1px 2px white,
+                1px -1px 2px white,
+                -1px 1px 2px white,
+                1px 1px 2px white;
         }
 
         .notation-note-result.miss {
-            display: block;
-            border-color: #dc2626;
+            display: flex;
+            color: #dc2626;
         }
+
+        .notation-note-result.miss::after {
+            content: "✕";
+        }
+
     </style>
 </head>
 

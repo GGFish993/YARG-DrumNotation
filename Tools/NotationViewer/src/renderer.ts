@@ -38,6 +38,7 @@ let scoreOutput: HTMLDivElement | null = null;
 let activeMeasureIndex = -1;
 
 const noteResultMarkers = new Map<string, HTMLDivElement>();
+const noteHeadElements = new Map<string, SVGElement>();
 
 function drawAccentGlyph(
     context: RenderContext,
@@ -151,6 +152,7 @@ function addNoteResultMarker(
         getAbsoluteX(): number;
         getY(): number;
         getWidth(): number;
+        getSVGElement(): SVGElement | undefined;
     },
     noteId: string | null | undefined,
     staffSpace: number
@@ -173,6 +175,12 @@ function addNoteResultMarker(
 
     container.append(marker);
     noteResultMarkers.set(noteId, marker);
+
+    const noteHeadElement = noteHead.getSVGElement();
+
+    if (noteHeadElement) {
+        noteHeadElements.set(noteId, noteHeadElement);
+    }
 }
 
 function renderMeasure(
@@ -441,6 +449,7 @@ function beginScoreRender(): HTMLDivElement {
     scoreOutput = output;
     activeMeasureIndex = -1;
     noteResultMarkers.clear();
+        noteHeadElements.clear();
 
     // Clear the previous song before drawing the new one.
     output.replaceChildren();
@@ -644,11 +653,29 @@ export function updateNoteResult(
     }
 
     marker.classList.remove('hit', 'miss');
-    marker.classList.add(result);
+
+    if (result === 'hit') {
+        const noteHeadElement = noteHeadElements.get(noteId);
+
+        if (noteHeadElement) {
+            noteHeadElement.style.visibility = 'hidden';
+        }
+
+        marker.style.display = 'none';
+        return;
+    }
+
+    marker.style.display = '';
+    marker.classList.add('miss');
 }
 
 export function clearNoteResults(): void {
     noteResultMarkers.forEach(marker => {
         marker.classList.remove('hit', 'miss');
+        marker.style.display = '';
+    });
+
+    noteHeadElements.forEach(noteHeadElement => {
+        noteHeadElement.style.visibility = '';
     });
 }
