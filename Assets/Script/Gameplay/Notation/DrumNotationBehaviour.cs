@@ -30,6 +30,7 @@ namespace YARG.Gameplay.Notation
         private long _chartId;
         private int _chartSendAttempts;
         private float _lastChartProgressTime;
+        private float _lastSentNoteSpeed = float.NaN;
         private string _currentChartJson;
         private DrumsEngine _subscribedDrumsEngine;
         private DrumsPlayer _drumsPlayer;
@@ -67,6 +68,18 @@ namespace YARG.Gameplay.Notation
             }
 
             RetryChartIfAcknowledgementTimedOut();
+
+            // Keep notation spacing synchronized with the active highway speed.
+            if (_drumsPlayer != null && _ceffyInstance != null)
+            {
+                float noteSpeed = _drumsPlayer.NoteSpeed;
+
+                if (float.IsNaN(_lastSentNoteSpeed) ||
+                    !Mathf.Approximately(noteSpeed, _lastSentNoteSpeed))
+                {
+                    SendCurrentNoteSpeed();
+                }
+            }
 
             if (!_chartReceived || _ceffyInstance == null)
             {
@@ -163,6 +176,24 @@ namespace YARG.Gameplay.Notation
             }
         }
 
+        private void SendCurrentNoteSpeed()
+        {
+            if (_drumsPlayer == null || _ceffyInstance == null)
+            {
+                return;
+            }
+
+            float noteSpeed = _drumsPlayer.NoteSpeed;
+            _lastSentNoteSpeed = noteSpeed;
+
+            string speed = noteSpeed.ToString(
+                "R",
+                CultureInfo.InvariantCulture
+            );
+
+            _ceffyInstance.SendToCeffy($"note-speed:{speed}");
+        }
+
         private void HandleCeffyMessage(string message)
         {
             if (message == "viewer-ready")
@@ -194,6 +225,7 @@ namespace YARG.Gameplay.Notation
                 _chartSendAttempts = 0;
                 _chartRetryLimitLogged = false;
                 _chartProcessing = false;
+                SendCurrentNoteSpeed();
                 SendPendingNoteResults();
                 ReleasePlaybackPauseOverride();
             }

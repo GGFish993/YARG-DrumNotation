@@ -1,0 +1,109 @@
+[35mAssets/Prefabs/Menu/ProfileList/ProfileListMenu.prefab[m[36m:[m[32m186[m[36m:[m  m_Name: [1;31mNote Speed[m
+[35mAssets/Prefabs/Menu/ProfileList/ProfileListMenu.prefab[m[36m:[m[32m226[m[36m:[m  _localizationKey: Profiles.Settings.[1;31mNoteSpeed[m
+[35mAssets/Prefabs/Menu/ProfileList/ProfileListMenu.prefab[m[36m:[m[32m5776[m[36m:[m  m_text: [1;31mNOTE SPEED[m
+[35mAssets/Prefabs/Menu/ProfileList/ProfileListMenu.prefab[m[36m:[m[32m8097[m[36m:[m  _[1;31mnoteSpeed[mField: {fileID: 130507743044141034}
+[35mAssets/Prefabs/Menu/ProfileList/ProfileListMenu.prefab[m[36m:[m[32m11051[m[36m:[m  m_Name: [1;31mNote Speed[m and Highway Length
+[35mAssets/Prefabs/Menu/ProfileList/ProfileListMenu.prefab[m[36m:[m[32m15217[m[36m:[m      value: Change[1;31mNoteSpeed[m
+[35mAssets/Prefabs/Menu/ProfileList/ProfileListMenu.prefab[m[36m:[m[32m15398[m[36m:[m      value: Change[1;31mNoteSpeed[m
+[35mAssets/Prefabs/Menu/ProfileList/ProfileListMenu.prefab[m[36m:[m[32m15410[m[36m:[m      value: Change[1;31mNoteSpeed[m
+[35mAssets/Prefabs/Menu/ProfileList/ProfileListMenu.prefab[m[36m:[m[32m17130[m[36m:[m      value: Change[1;31mNoteSpeed[m
+[35mAssets/Script/Gameplay/Player/BasePlayer.cs[m[36m:[m[32m26[m[36m:[m        public float [1;31mNoteSpeed[m
+[35mAssets/Script/Gameplay/Player/BasePlayer.cs[m[36m:[m[32m30[m[36m:[m                float [1;31mnoteSpeed[m = Player.Profile.[1;31mNoteSpeed[m * _[1;31mnoteSpeed[mDifficultyScale;
+[35mAssets/Script/Gameplay/Player/BasePlayer.cs[m[36m:[m[32m32[m[36m:[m                // If we're in a replay, don't change the [1;31mnote speed[m (it should be like a video
+[35mAssets/Script/Gameplay/Player/BasePlayer.cs[m[36m:[m[32m37[m[36m:[m                    return [1;31mnoteSpeed[m / (float) Player.EngineParameterOverride.SongSpeed;
+[35mAssets/Script/Gameplay/Player/BasePlayer.cs[m[36m:[m[32m42[m[36m:[m                    return [1;31mnoteSpeed[m;
+[35mAssets/Script/Gameplay/Player/BasePlayer.cs[m[36m:[m[32m45[m[36m:[m                return [1;31mnoteSpeed[m / GameManager.SongSpeed;
+[35mAssets/Script/Gameplay/Player/BasePlayer.cs[m[36m:[m[32m117[m[36m:[m        private float _[1;31mnoteSpeed[mDifficultyScale;
+[35mAssets/Script/Gameplay/Player/BasePlayer.cs[m[36m:[m[32m180[m[36m:[m            _[1;31mnoteSpeed[mDifficultyScale = Player.Profile.CurrentDifficulty.[1;31mNoteSpeed[mScale();
+[35mAssets/Script/Gameplay/Player/BasePlayer.cs[m[36m:[m[32m219[m[36m:[m            _[1;31mnoteSpeed[mDifficultyScale = Player.Profile.CurrentDifficulty.[1;31mNoteSpeed[mScale();
+[35mAssets/Script/Gameplay/Player/DrumsPlayer.cs[m[36m:[m[32m481[m[36m:[m                        TrackEffect.ExtendEffect(candidateIndex, chord.TimeEnd, [1;31mNoteSpeed[m, ref _trackEffects);
+[35mAssets/Script/Gameplay/Player/FiveFretGuitarPlayer.cs[m[36m:[m[32m102[m[36m:[m        private double TimeFromSpawnToStrikeline => SpawnTimeOffset - (-STRIKE_LINE_POS / [1;31mNoteSpeed[m);
+[35mAssets/Script/Gameplay/Player/TrackPlayer.cs[m[36m:[m[32m41[m[36m:[m        public double SpawnTimeOffset => (ZeroFadePosition + _spawnAheadDelay + -STRIKE_LINE_POS) / [1;31mNoteSpeed[m;
+[35mAssets/Script/Gameplay/Player/TrackPlayer.cs[m[36m:[m[32m521[m[36m:[m            foreach (var effect in TrackEffect.SliceEffects([1;31mNoteSpeed[m, _trackEffects))
+[35mAssets/Script/Gameplay/Player/TrackPlayer.cs[m[36m:[m[32m690[m[36m:[m            TrackMaterial.SetTrackScroll(visualTime, [1;31mNoteSpeed[m);
+[35mAssets/Script/Gameplay/Player/TrackPlayer.cs[m[36m:[m[32m1284[m[36m:[m            foreach (var effect in TrackEffect.SliceEffects([1;31mNoteSpeed[m, _trackEffects))
+[35mAssets/Script/Gameplay/Player/Vocals/VocalPercussionTrack.cs[m[36m:[m[32m13[m[36m:[m        // Time offset relative to 1.0 [1;31mnote speed[m
+[35mAssets/Script/Gameplay/Player/Vocals/VocalTrack.cs[m[36m:[m[32m68[m[36m:[m        /// Time offset relative to 1.0 [1;31mnote speed[m
+[35mAssets/Script/Gameplay/Visuals/HitWindowDisplay.cs[m[36m:[m[32m16[m[36m:[m        private double _last[1;31mNoteSpeed[m;
+[35mAssets/Script/Gameplay/Visuals/HitWindowDisplay.cs[m[36m:[m[32m48[m[36m:[m                Math.Abs(_player.[1;31mNoteSpeed[m - _last[1;31mNoteSpeed[m) < double.Epsilon &&
+[35mAssets/Script/Gameplay/Visuals/HitWindowDisplay.cs[m[36m:[m[32m57[m[36m:[m            _last[1;31mNoteSpeed[m = _player.[1;31mNoteSpeed[m;
+[35mAssets/Script/Gameplay/Visuals/HitWindowDisplay.cs[m[36m:[m[32m68[m[36m:[m                .WithY((float) totalWindow * _player.[1;31mNoteSpeed[m);
+[35mAssets/Script/Gameplay/Visuals/HitWindowDisplay.cs[m[36m:[m[32m70[m[36m:[m                .WithZ((baseOffset + videoCalibrationOffset + inputCalibrationOffset) * _player.[1;31mNoteSpeed[m);
+[35mAssets/Script/Gameplay/Visuals/TrackEffect.cs[m[36m:[m[32m72[m[36m:[m        public static void ExtendEffect(int effectIndex, double endTime, float [1;31mnoteSpeed[m, ref List<TrackEffect> effects)
+[35mAssets/Script/Gameplay/Visuals/TrackEffect.cs[m[36m:[m[32m84[m[36m:[m                    var slicedEffects = SliceEffects([1;31mnoteSpeed[m, effects.GetRange(effectIndex, 2));
+[35mAssets/Script/Gameplay/Visuals/TrackEffect.cs[m[36m:[m[32m96[m[36m:[m        public static List<TrackEffect> SliceEffects(float [1;31mnoteSpeed[m, params List<TrackEffect>[] trackEffects)
+[35mAssets/Script/Gameplay/Visuals/TrackEffect.cs[m[36m:[m[32m124[m[36m:[m                HandleTransitions(currentEffect, nextEffect, [1;31mnoteSpeed[m);
+[35mAssets/Script/Gameplay/Visuals/TrackEffect.cs[m[36m:[m[32m159[m[36m:[m        private static void HandleTransitions(TrackEffect current, TrackEffect next, float [1;31mnoteSpeed[m)
+[35mAssets/Script/Gameplay/Visuals/TrackEffect.cs[m[36m:[m[32m169[m[36m:[m            var minTime = numEnabled > 0 ? TRANSITION_SCALE * numEnabled / [1;31mnoteSpeed[m : 0f;
+[35mAssets/Script/Gameplay/Visuals/TrackElements/FiveLaneKeys/FiveLaneKeysNoteElement.cs[m[36m:[m[32m39[m[36m:[m        protected override float RemovePointOffset => (float) NoteRef.TimeLength * Player.[1;31mNoteSpeed[m;
+[35mAssets/Script/Gameplay/Visuals/TrackElements/FiveLaneKeys/FiveLaneKeysNoteElement.cs[m[36m:[m[32m120[m[36m:[m                float len = (float) NoteRef.TimeLength * Player.[1;31mNoteSpeed[m;
+[35mAssets/Script/Gameplay/Visuals/TrackElements/Guitar/FiveFretGuitarNoteElement.cs[m[36m:[m[32m37[m[36m:[m        protected override float RemovePointOffset => (float) NoteRef.TimeLength * Player.[1;31mNoteSpeed[m;
+[35mAssets/Script/Gameplay/Visuals/TrackElements/Guitar/FiveFretGuitarNoteElement.cs[m[36m:[m[32m137[m[36m:[m                float len = (float) NoteRef.TimeLength * Player.[1;31mNoteSpeed[m;
+[35mAssets/Script/Gameplay/Visuals/TrackElements/Guitar/SixFretGuitarNoteElement.cs[m[36m:[m[32m41[m[36m:[m        protected override float RemovePointOffset => (float) NoteRef.TimeLength * Player.[1;31mNoteSpeed[m;
+[35mAssets/Script/Gameplay/Visuals/TrackElements/Guitar/SixFretGuitarNoteElement.cs[m[36m:[m[32m142[m[36m:[m                float len = (float) NoteRef.TimeLength * Player.[1;31mNoteSpeed[m;
+[35mAssets/Script/Gameplay/Visuals/TrackElements/ProKeys/ProKeysNoteElement.cs[m[36m:[m[32m28[m[36m:[m        protected override float RemovePointOffset => (float) NoteRef.TimeLength * Player.[1;31mNoteSpeed[m;
+[35mAssets/Script/Gameplay/Visuals/TrackElements/ProKeys/ProKeysNoteElement.cs[m[36m:[m[32m74[m[36m:[m                float len = (float) NoteRef.TimeLength * Player.[1;31mNoteSpeed[m;
+[35mAssets/Script/Gameplay/Visuals/TrackElements/TrackEffectElement.cs[m[36m:[m[32m96[m[36m:[m        private float ZLength => (float) (EffectRef.TimeEnd - EffectRef.Time * Player.[1;31mNoteSpeed[m);
+[35mAssets/Script/Gameplay/Visuals/TrackElements/TrackEffectElement.cs[m[36m:[m[32m98[m[36m:[m        private new float RemovePointOffset => (float) ((EffectRef.TimeEnd - EffectRef.Time) * Player.[1;31mNoteSpeed[m + 3.5);
+[35mAssets/Script/Gameplay/Visuals/TrackElements/TrackEffectElement.cs[m[36m:[m[32m354[m[36m:[m            var zScale = (float) (EffectRef.TimeEnd - EffectRef.Time) * Player.[1;31mNoteSpeed[m / zSize;
+[35mAssets/Script/Gameplay/Visuals/TrackElements/TrackEffectElement.cs[m[36m:[m[32m629[m[36m:[m                // Go up the track at twice the [1;31mnotespeed[m (extra parentheses for clarity)
+[35mAssets/Script/Gameplay/Visuals/TrackElements/TrackEffectElement.cs[m[36m:[m[32m630[m[36m:[m                SetEffectMask((float) (StartZ + (timeSinceStart * Math.Max(10f, Player.[1;31mNoteSpeed[m * 3))));
+[35mAssets/Script/Gameplay/Visuals/TrackElements/TrackEffectElement.cs[m[36m:[m[32m636[m[36m:[m            float z = TrackPlayer.STRIKE_LINE_POS + (float) (time - GameManager.VisualTime) * Player.[1;31mNoteSpeed[m;
+[35mAssets/Script/Gameplay/Visuals/TrackElements/TrackElement.cs[m[36m:[m[32m39[m[36m:[m                * Player.[1;31mNoteSpeed[m;                                  // Adjust speed (units/s)
+[35mAssets/Script/Gameplay/Visuals/TrackElements/TrackElement.cs[m[36m:[m[32m49[m[36m:[m                * Player.[1;31mNoteSpeed[m;                              // Adjust speed (units/s)
+[35mAssets/Script/Gameplay/Visuals/TrackMaterial.cs[m[36m:[m[32m252[m[36m:[m        public void SetTrackScroll(double time, float [1;31mnoteSpeed[m)
+[35mAssets/Script/Gameplay/Visuals/TrackMaterial.cs[m[36m:[m[32m254[m[36m:[m            float position = (float) time * [1;31mnoteSpeed[m / 4f;
+[35mAssets/Script/Helpers/Extensions/DifficultyExtensions.cs[m[36m:[m[32m55[m[36m:[m        /// Returns the scale by which the [1;31mnote speed[m should be adjusted
+[35mAssets/Script/Helpers/Extensions/DifficultyExtensions.cs[m[36m:[m[32m58[m[36m:[m        public static float [1;31mNoteSpeed[mScale(this Difficulty difficulty)
+[35mAssets/Script/Helpers/Extensions/DifficultyExtensions.cs[m[36m:[m[32m60[m[36m:[m            if (!SettingsManager.Settings.Reduce[1;31mNoteSpeed[mByDifficulty.Value)
+[35mAssets/Script/Helpers/Extensions/GameModeExtensions.cs[m[36m:[m[32m58[m[36m:[m                (ProfileSettingStrings.[1;31mNOTE_SPEED[m_AND_HIGHWAY_LENGTH, null),
+[35mAssets/Script/Helpers/ProfileSettingStrings.cs[m[36m:[m[32m21[m[36m:[m        public const string [1;31mNOTE_SPEED[m_AND_HIGHWAY_LENGTH = "[1;31mNote Speed[m and Highway Length";
+[35mAssets/Script/Menu/Overshell/CardController.cs[m[36m:[m[32m976[m[36m:[m                    settingKey: "[1;31mNoteSpeed[m",
+[35mAssets/Script/Menu/Overshell/CardController.cs[m[36m:[m[32m977[m[36m:[m                    get: () => profile.[1;31mNoteSpeed[m,
+[35mAssets/Script/Menu/Overshell/CardController.cs[m[36m:[m[32m978[m[36m:[m                    set: value => profile.[1;31mNoteSpeed[m = value,
+[35mAssets/Script/Menu/Overshell/CardController.cs[m[36m:[m[32m979[m[36m:[m                    step: ProfileSettingsCatalog.[1;31mNOTE_SPEED[m_STEP,
+[35mAssets/Script/Menu/Overshell/CardController.cs[m[36m:[m[32m980[m[36m:[m                    min: ProfileSettingsCatalog.[1;31mNOTE_SPEED[m_MIN,
+[35mAssets/Script/Menu/Overshell/CardController.cs[m[36m:[m[32m981[m[36m:[m                    max: ProfileSettingsCatalog.[1;31mNOTE_SPEED[m_MAX);
+[35mAssets/Script/Menu/Overshell/PlayerJoiner.cs[m[36m:[m[32m19[m[36m:[m        private const float NEW_PROFILE_[1;31mNOTE_SPEED[m = 5f;
+[35mAssets/Script/Menu/Overshell/PlayerJoiner.cs[m[36m:[m[32m181[m[36m:[m                [1;31mNoteSpeed[m = NEW_PROFILE_[1;31mNOTE_SPEED[m,
+[35mAssets/Script/Menu/ProfileList/ProfileCenterPane.cs[m[36m:[m[32m53[m[36m:[m        private TMP_InputField _[1;31mnoteSpeed[mField;
+[35mAssets/Script/Menu/ProfileList/ProfileCenterPane.cs[m[36m:[m[32m225[m[36m:[m            _[1;31mnoteSpeed[mField.text = profile.[1;31mNoteSpeed[m.ToString(ProfileSettingsCatalog.NUMBER_FORMAT, CultureInfo.CurrentCulture);
+[35mAssets/Script/Menu/ProfileList/ProfileCenterPane.cs[m[36m:[m[32m466[m[36m:[m        public void Change[1;31mNoteSpeed[m()
+[35mAssets/Script/Menu/ProfileList/ProfileCenterPane.cs[m[36m:[m[32m468[m[36m:[m            if (float.TryParse(_[1;31mnoteSpeed[mField.text, out var speed))
+[35mAssets/Script/Menu/ProfileList/ProfileCenterPane.cs[m[36m:[m[32m470[m[36m:[m                Profile.[1;31mNoteSpeed[m = ProfileSettingsCatalog.Clamp[1;31mNoteSpeed[m(speed);
+[35mAssets/Script/Menu/ProfileList/ProfileCenterPane.cs[m[36m:[m[32m474[m[36m:[m            _[1;31mnoteSpeed[mField.text = Profile.[1;31mNoteSpeed[m.ToString(ProfileSettingsCatalog.NUMBER_FORMAT, CultureInfo.CurrentCulture);
+[35mAssets/Script/Menu/ProfileList/ProfileSettingsCatalog.cs[m[36m:[m[32m17[m[36m:[m        public const float [1;31mNOTE_SPEED[m_MIN = 0f;
+[35mAssets/Script/Menu/ProfileList/ProfileSettingsCatalog.cs[m[36m:[m[32m18[m[36m:[m        public const float [1;31mNOTE_SPEED[m_MAX = 100f;
+[35mAssets/Script/Menu/ProfileList/ProfileSettingsCatalog.cs[m[36m:[m[32m19[m[36m:[m        public const float [1;31mNOTE_SPEED[m_STEP = 0.5f;
+[35mAssets/Script/Menu/ProfileList/ProfileSettingsCatalog.cs[m[36m:[m[32m97[m[36m:[m        /// Clamps a typed [1;31mnote speed[m to the allowed range.
+[35mAssets/Script/Menu/ProfileList/ProfileSettingsCatalog.cs[m[36m:[m[32m99[m[36m:[m        public static float Clamp[1;31mNoteSpeed[m(float value)
+[35mAssets/Script/Menu/ProfileList/ProfileSettingsCatalog.cs[m[36m:[m[32m101[m[36m:[m            return Math.Clamp(value, [1;31mNOTE_SPEED[m_MIN, [1;31mNOTE_SPEED[m_MAX);
+[35mAssets/Script/Menu/ProfileList/ProfilesMenu.cs[m[36m:[m[32m291[m[36m:[m                [1;31mNoteSpeed[m = 5,
+[35mAssets/Script/Menu/ProfileList/ProfilesMenu.cs[m[36m:[m[32m304[m[36m:[m                [1;31mNoteSpeed[m = 5,
+[35mAssets/Script/Settings/Preview/FakeHitWindowDisplay.cs[m[36m:[m[32m9[m[36m:[m        public float [1;31mNoteSpeed[m { get; set; }
+[35mAssets/Script/Settings/Preview/FakeHitWindowDisplay.cs[m[36m:[m[32m28[m[36m:[m                * [1;31mNoteSpeed[m;
+[35mAssets/Script/Settings/Preview/FakeNote.cs[m[36m:[m[32m276[m[36m:[m                * FakeTrackPlayer.[1;31mNOTE_SPEED[m;                          // Adjust speed (units/s)
+[35mAssets/Script/Settings/Preview/FakeTrackPlayer.cs[m[36m:[m[32m210[m[36m:[m        public const float [1;31mNOTE_SPEED[m = 6f;
+[35mAssets/Script/Settings/Preview/FakeTrackPlayer.cs[m[36m:[m[32m213[m[36m:[m        private double SpawnTimeOffset => (TrackPlayer.NOTE_SPAWN_OFFSET + -TrackPlayer.STRIKE_LINE_POS) / [1;31mNOTE_SPEED[m;
+[35mAssets/Script/Settings/Preview/FakeTrackPlayer.cs[m[36m:[m[32m408[m[36m:[m            _hitWindow.[1;31mNoteSpeed[m = [1;31mNOTE_SPEED[m;
+[35mAssets/Script/Settings/Preview/FakeTrackPlayer.cs[m[36m:[m[32m655[m[36m:[m            _trackMaterial.SetTrackScroll(PreviewTime, [1;31mNOTE_SPEED[m);
+[35mAssets/Script/Settings/SettingsManager.Settings.cs[m[36m:[m[32m383[m[36m:[m            public ToggleSetting Reduce[1;31mNoteSpeed[mByDifficulty { get; } = new(true);
+[35mAssets/Script/Settings/SettingsManager.cs[m[36m:[m[32m48[m[36m:[m                nameof(Settings.Reduce[1;31mNoteSpeed[mByDifficulty),
+[35mAssets/StreamingAssets/lang/en-US.json[m[36m:[m[32m1011[m[36m:[m                        "[1;31mNoteSpeed[m": {
+[35mAssets/StreamingAssets/lang/en-US.json[m[36m:[m[32m1012[m[36m:[m                            "Title": "[1;31mNote Speed[m",
+[35mAssets/StreamingAssets/lang/en-US.json[m[36m:[m[32m2893[m[36m:[m            "Reduce[1;31mNoteSpeed[mByDifficulty": {
+[35mAssets/StreamingAssets/lang/en-US.json[m[36m:[m[32m2894[m[36m:[m                "Name": "Reduce [1;31mNote Speed[m by Difficulty",
+[35mAssets/StreamingAssets/lang/en-US.json[m[36m:[m[32m2895[m[36m:[m                "Description": "Reduces the [1;31mnote speed[m if playing on a lower difficulty than Expert. The specified [1;31mnote speed[m is applied to Expert, and lower difficulties receive a reduction in speed. This setting does not affect vocal tracks."
+[35mAssets/StreamingAssets/lang/es-ES.json[m[36m:[m[32m1651[m[36m:[m            "Reduce[1;31mNoteSpeed[mByDifficulty": {
+[35mAssets/StreamingAssets/lang/fr-FR.json[m[36m:[m[32m1672[m[36m:[m            "Reduce[1;31mNoteSpeed[mByDifficulty": {
+[35mAssets/StreamingAssets/lang/it-IT.json[m[36m:[m[32m1651[m[36m:[m            "Reduce[1;31mNoteSpeed[mByDifficulty": {
+[35mAssets/StreamingAssets/lang/ja-JP.json[m[36m:[m[32m1651[m[36m:[m            "Reduce[1;31mNoteSpeed[mByDifficulty": {
+[35mAssets/StreamingAssets/lang/ja-JP.json[m[36m:[m[32m1653[m[36m:[m                "Description": "Reduces the [1;31mnote speed[m if playing on a lower difficulty than Expert. The specified [1;31mnote speed[m is applied to Expert, and lower difficulties receive a reduction in speed. This setting does not affect vocal tracks."
+[35mAssets/StreamingAssets/lang/ko-KR.json[m[36m:[m[32m1388[m[36m:[m            "Reduce[1;31mNoteSpeed[mByDifficulty": {
+[35mAssets/StreamingAssets/lang/ko-KR.json[m[36m:[m[32m1389[m[36m:[m                "Name": "Reduce [1;31mNote Speed[m by Difficulty",
+[35mAssets/StreamingAssets/lang/ko-KR.json[m[36m:[m[32m1390[m[36m:[m                "Description": "Reduces the [1;31mnote speed[m if playing on a lower difficulty than Expert. The specified [1;31mnote speed[m is applied to Expert, and lower difficulties receive a reduction in speed. This setting does not affect vocal tracks."
+[35mAssets/StreamingAssets/lang/pl-PL.json[m[36m:[m[32m1651[m[36m:[m            "Reduce[1;31mNoteSpeed[mByDifficulty": {
+[35mAssets/StreamingAssets/lang/pt-BR.json[m[36m:[m[32m1651[m[36m:[m            "Reduce[1;31mNoteSpeed[mByDifficulty": {
+[35mAssets/StreamingAssets/lang/pt-PT.json[m[36m:[m[32m1651[m[36m:[m            "Reduce[1;31mNoteSpeed[mByDifficulty": {
+[35mAssets/StreamingAssets/lang/pt-PT.json[m[36m:[m[32m1652[m[36m:[m                "Name": "Reduce [1;31mNote Speed[m by Difficulty",
+[35mAssets/StreamingAssets/lang/pt-PT.json[m[36m:[m[32m1653[m[36m:[m                "Description": "Reduces the [1;31mnote speed[m if playing on a lower difficulty than Expert. The specified [1;31mnote speed[m is applied to Expert, and lower difficulties receive a reduction in speed. This setting does not affect vocal tracks."

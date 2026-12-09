@@ -36,9 +36,20 @@ interface RenderedMeasure {
 let renderedMeasures: RenderedMeasure[] = [];
 let scoreOutput: HTMLDivElement | null = null;
 let activeMeasureIndex = -1;
+let notationSpeedScale = 1;
 
 const noteResultMarkers = new Map<string, HTMLDivElement>();
 const noteHeadElements = new Map<string, SVGElement>();
+
+export function setNotationSpeed(noteSpeed: number): void {
+    if (!Number.isFinite(noteSpeed) || noteSpeed < 0) {
+        return;
+    }
+
+    // YARG's default Note Speed is 6.
+    // Keep a minimum width so notation remains readable at very low speeds.
+    notationSpeedScale = Math.max(0.4, noteSpeed / 6);
+}
 
 function drawAccentGlyph(
     context: RenderContext,
@@ -137,12 +148,17 @@ function getMeasureWidth(measure: NotatedMeasure): number {
     );
 
     // Give measures with more events more room.
-    return Math.max(
+    const baseWidth = Math.max(
         360,
         240 +
         measure.notes.length * 36 +
         graceNoteCount * 18 +
         measure.tuplets.length * 12
+    );
+
+    return Math.max(
+        160,
+        Math.round(baseWidth * notationSpeedScale)
     );
 }
 

@@ -8,12 +8,17 @@ import {
     clearNoteResults,
     renderScore,
     renderScoreProgressively,
+    setNotationSpeed,
     updatePlayhead,
     updateNoteResult
 } from './renderer';
 
 let activeChart: IncomingDrumNotationChart | null = null;
 let chartRequestId = 0;
+let activeMeasures: NotatedMeasure[] = [];
+let currentPlaybackSeconds = 0;
+const noteResults = new Map<string, 'hit' | 'miss'>();
+let layoutRequestId = 0;
 
 function setStatus(message: string, isError = false): void {
     const status = document.getElementById('status');
@@ -101,12 +106,45 @@ function secondsToTick(
         (seconds - activeTempo.TimeSeconds) * ticksPerSecond;
 }
 
+async function rerenderActiveScore(): Promise<void> {
+    if (!activeChart || activeMeasures.length === 0) {
+        return;
+    }
+
+    const requestId = ++layoutRequestId;
+    const chart = activeChart;
+    const measures = activeMeasures;
+
+    const rendered = await renderScoreProgressively(
+        measures,
+        () => requestId !== layoutRequestId,
+        () => {}
+    );
+
+    if (!rendered || requestId !== layoutRequestId) {
+        return;
+    }
+
+    // Restore the hit/miss feedback after the score is redrawn.
+    noteResults.forEach((result, noteId) => {
+        updateNoteResult(noteId, result);
+    });
+
+    // Restore the playhead at the current musical position.
+    updatePlayhead(
+        secondsToTick(currentPlaybackSeconds, chart)
+    );
+}
+
 async function handleChartMessage(
     message: string,
     expectedChartId: number,
     ceffy: CeffyApi
 ): Promise<void> {
     const requestId = ++chartRequestId;
+    layoutRequestId++;
+    activeMeasures = [];
+    noteResults.clear();
 
     try {
         activeChart = null;
@@ -171,6 +209,8 @@ async function handleChartMessage(
         }
 
         activeChart = chart;
+        activeMeasures = measures;
+        noteResults.clear();
         showChartSummary(chart, measures);
 
         if (measures.length > 0) {
@@ -207,11 +247,15 @@ function handleMessageFromUnity(
     const hitPrefix = 'note-hit:';
     const missPrefix = 'note-miss:';
     const chartPrefix = 'chart:';
+    const speedPrefix = 'note-speed:';
 
     if (message === 'clear-chart') {
         chartRequestId++;
         renderScore([]);
         activeChart = null;
+        activeMeasures = [];
+        noteResults.clear();
+        layoutRequestId++;
 
         const summary = document.querySelector<HTMLPreElement>(
             '#conversion-output'
@@ -225,7 +269,21 @@ function handleMessageFromUnity(
         return;
     }
 
+    if (message.startsWith(speedPrefix)) {
+        const noteSpeed = Number(
+            message.substring(speedPrefix.length)
+        );
+
+        if (Number.isFinite(noteSpeed) && noteSpeed >= 0) {
+            setNotationSpeed(noteSpeed);
+            void rerenderActiveScore();
+        }
+
+        return;
+    }
+
     if (message === 'clear-note-results') {
+        noteResults.clear();
         clearNoteResults();
         return;
     }
@@ -233,6 +291,7 @@ function handleMessageFromUnity(
     if (message.startsWith(hitPrefix)) {
         const noteId = message.substring(hitPrefix.length);
 
+        noteResults.set(noteId, 'hit');
         updateNoteResult(noteId, 'hit');
         return;
     }
@@ -240,6 +299,7 @@ function handleMessageFromUnity(
     if (message.startsWith(missPrefix)) {
         const noteId = message.substring(missPrefix.length);
 
+        noteResults.set(noteId, 'miss');
         updateNoteResult(noteId, 'miss');
         return;
     }
@@ -309,6 +369,8 @@ function connectToCeffy(): void {
         if (!activeChart || !Number.isFinite(seconds)) {
             return;
         }
+
+        currentPlaybackSeconds = seconds;
 
         const tick = secondsToTick(seconds, activeChart);
 
