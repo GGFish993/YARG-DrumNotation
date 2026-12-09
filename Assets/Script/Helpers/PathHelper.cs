@@ -103,15 +103,9 @@ namespace YARG.Helpers
             }
             // Save this data as Application.* is main thread only (why Unity)
             RealPersistentDataPath = SanitizePath(Application.persistentDataPath);
-#if UNITY_EDITOR || YARG_DEV_BUILD
-            PersistentDataPath = SanitizePath(Path.Combine(Application.persistentDataPath, "dev"));
-#elif YARG_TEST_BUILD
-            PersistentDataPath = SanitizePath(Path.Combine(Application.persistentDataPath, "testing"));
-#elif YARG_NIGHTLY_BUILD
-            PersistentDataPath = SanitizePath(Path.Combine(Application.persistentDataPath, "nightly"));
-#else
-            PersistentDataPath = SanitizePath(Path.Combine(Application.persistentDataPath, "release"));
-#endif
+            PersistentDataPath = SanitizePath(
+                Path.Combine(Application.persistentDataPath, "yarg-drumnotation")
+            );
 
             // Persistent Data Path override passed in from CLI
             if (!string.IsNullOrWhiteSpace(CommandLineArgs.PersistentDataPath))
